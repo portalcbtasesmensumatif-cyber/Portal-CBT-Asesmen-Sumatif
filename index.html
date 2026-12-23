@@ -1,0 +1,59 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Portal CBT Asesmen</title><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b2a5b"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font:16px/1.5 system-ui,sans-serif;background:#0b2a5b;color:#fff}
+main{max-width:26rem;margin:auto;padding:calc(24px + env(safe-area-inset-top)) 20px}
+input,button{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:0;font:inherit}
+input{background:#fff;color:#111}button{background:#f2b900;color:#111;font-weight:700;cursor:pointer}
+button.b{background:transparent;color:#fff;border:1px solid #8aa}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}[hidden]{display:none!important}
+</style></head><body>
+<main id="m"><img src="icon-192.png" alt="" width="72"><h1>Portal CBT Asesmen</h1>
+<p id="s" role="status">Masukkan NPSN sekolah.</p>
+<input id="npsn" inputmode="numeric" maxlength="8" placeholder="NPSN (8 angka)" aria-label="NPSN">
+<input id="kode" placeholder="Kode aktivasi (jika sudah disetujui)" aria-label="Kode aktivasi">
+<button id="akt">Aktifkan aplikasi</button>
+<details><summary>Sekolah belum terdaftar</summary>
+<input id="nama" placeholder="Nama sekolah" aria-label="Nama sekolah">
+<input id="kontak" placeholder="Nama dan nomor WA penanggung jawab" aria-label="Kontak">
+<button id="daftar" class="b">Kirim permintaan ke admin</button></details>
+<button id="ins" class="b" hidden>Instal aplikasi</button>
+<details><summary>Cara instal dan hapus</summary>
+<p><b>Android:</b> buka di Chrome, menu ⋮, Instal aplikasi. Hapus: tahan ikon, Uninstal.</p>
+<p><b>iPhone/iPad:</b> buka di Safari, tombol Bagikan, Tambah ke Layar Utama. Hapus: tahan ikon, Hapus.</p>
+<p><b>Laptop/PC:</b> buka di Chrome, klik ikon instal di bilah alamat. Hapus: buka aplikasi, menu ⋮, Uninstal.</p>
+<button id="reset" class="b">Hapus aktivasi di perangkat ini</button></details></main>
+<script>
+// GANTI dengan URL /exec dari proyek Lisensi
+const API='https://script.google.com/macros/s/ID_LISENSI/exec';
+const $=id=>document.getElementById(id), say=t=>$('s').textContent=t;
+const get=()=>{try{return JSON.parse(localStorage.getItem('cbtLic'))}catch(e){return null}};
+async function call(data){const r=await fetch(API,{method:'POST',body:JSON.stringify(data)});return r.json()}
+async function cek(npsn,kode){
+  say('Memeriksa aktivasi...');
+  try{
+    const r=await call({aksi:'cek',npsn,kode});
+    if(!r.ok){say(r.pesan);return}
+    if(!/^https:\/\/script\.google\.com\//.test(r.url)){say('Alamat aplikasi sekolah belum diisi admin.');return}
+    localStorage.setItem('cbtLic',JSON.stringify({npsn,kode}));
+    const f=document.createElement('iframe');f.title='CBT';
+    f.allow='fullscreen; camera; microphone; clipboard-write';f.allowFullscreen=true;f.src=r.url;
+    $('m').hidden=true;document.body.append(f);
+  }catch(e){say('Tidak bisa terhubung. Periksa internet lalu muat ulang.')}
+}
+$('akt').onclick=()=>cek($('npsn').value.trim(),$('kode').value.trim().toUpperCase());
+$('daftar').onclick=async()=>{
+  $('daftar').disabled=true;say('Mengirim...');
+  try{say((await call({aksi:'daftar',npsn:$('npsn').value.trim(),nama:$('nama').value.trim(),kontak:$('kontak').value.trim()})).pesan)}
+  catch(e){say('Gagal mengirim. Coba lagi.')}
+  $('daftar').disabled=false;
+};
+$('reset').onclick=()=>{localStorage.removeItem('cbtLic');say('Aktivasi di perangkat ini sudah dihapus.')};
+let p;addEventListener('beforeinstallprompt',e=>{e.preventDefault();p=e;$('ins').hidden=false});
+$('ins').onclick=()=>{p.prompt();$('ins').hidden=true};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+const l=get();if(l)cek(l.npsn,l.kode);
+</script></body></html>
